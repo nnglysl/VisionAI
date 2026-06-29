@@ -1,13 +1,14 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { useRef } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export default function Camera() {
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef(null);
-  const [photo, setPhoto] = useState(null);
+  const router = useRouter();
 
-  // loading
+  // loading state
   if (!permission) {
     return <View style={styles.container} />;
   }
@@ -30,7 +31,7 @@ export default function Camera() {
     );
   }
 
-  // capture
+  // capture photo
   async function takePicture() {
     if (!cameraRef.current) return;
 
@@ -38,8 +39,14 @@ export default function Camera() {
       quality: 0.7,
     });
 
-    console.log("PHOTO URI:", result.uri);
-    setPhoto(result.uri);
+    const photoUri = result?.uri || result?.assets?.[0]?.uri;
+
+    console.log("PHOTO URI:", photoUri);
+
+    router.push({
+      pathname: "/preview",
+      params: { photoUri },
+    });
   }
 
   return (
@@ -55,6 +62,7 @@ export default function Camera() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+
   camera: { flex: 1 },
 
   captureButton: {
