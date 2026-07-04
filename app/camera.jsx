@@ -8,12 +8,10 @@ export default function Camera() {
   const cameraRef = useRef(null);
   const router = useRouter();
 
-  // loading state
   if (!permission) {
     return <View style={styles.container} />;
   }
 
-  // no permission
   if (!permission.granted) {
     return (
       <View style={styles.permissionContainer}>
@@ -31,7 +29,6 @@ export default function Camera() {
     );
   }
 
-  // capture photo
   async function takePicture() {
     if (!cameraRef.current) return;
 
@@ -39,7 +36,7 @@ export default function Camera() {
       quality: 0.7,
     });
 
-    const photoUri = result?.uri || result?.assets?.[0]?.uri;
+    const photoUri = result.uri;
 
     console.log("PHOTO URI:", photoUri);
 
@@ -62,7 +59,6 @@ export default function Camera() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-
   camera: { flex: 1 },
 
   captureButton: {

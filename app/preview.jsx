@@ -1,12 +1,13 @@
+import * as FileSystem from "expo-file-system/legacy";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-    Image,
-    Platform,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    useWindowDimensions,
-    View,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,20 +16,44 @@ export default function Preview() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
-  const { photoUri, base64Image } = useLocalSearchParams();
+  const { photoUri } = useLocalSearchParams();
 
   const isTablet = width >= 768;
 
-  function goAnalyze(promptKey) {
+  // ✅ BASE64 FUNCTION (FIXED)
+  async function imageToBase64(uri) {
+    try {
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      return base64;
+    } catch (err) {
+      console.log("Base64 Error:", err);
+      return null;
+    }
+  }
+
+  // ✅ GO ANALYZE
+  async function goAnalyze(promptKey) {
+    const base64 = await imageToBase64(photoUri);
+
+    if (!base64) {
+      console.log("Failed to generate base64");
+      return;
+    }
+
     router.push({
       pathname: "/result",
-      params: { base64Image, promptKey },
+      params: {
+        base64Image: base64,
+        promptKey,
+      },
     });
   }
 
   return (
     <View style={styles.container}>
-      {/* IMAGE */}
       <Image
         source={{ uri: photoUri }}
         style={[
@@ -39,7 +64,6 @@ export default function Preview() {
         ]}
       />
 
-      {/* BUTTONS */}
       <View
         style={[
           styles.buttonRow,

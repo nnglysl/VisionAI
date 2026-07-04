@@ -14,7 +14,10 @@ import { PROMPTS } from "../lib/prompts";
 export default function Result() {
   const params = useLocalSearchParams();
 
-  const base64Image = params.base64Image;
+  // ✅ SAFE PARAM PARSING
+  const base64Image =
+    typeof params.base64Image === "string" ? params.base64Image : null;
+
   const promptKey = params.promptKey || "academic";
 
   const [loading, setLoading] = useState(true);
@@ -37,8 +40,9 @@ export default function Result() {
       console.log("BASE64 EXISTS:", !!base64Image);
       console.log("BASE64 LENGTH:", base64Image?.length);
 
-      if (!base64Image) {
-        throw new Error("Missing image data");
+      // ❌ HARD STOP IF NO IMAGE
+      if (!base64Image || base64Image.length < 50) {
+        throw new Error("Missing or invalid image data");
       }
 
       const prompt = PROMPTS[promptKey] || PROMPTS.academic;
@@ -65,14 +69,16 @@ export default function Result() {
         throw new Error("Gemini returned empty text");
       }
 
-      const cleaned = text
-        .replace(/```json/g, "")
-        .replace(/```/g, "")
-        .trim();
+      const cleaned = text.replace(/```json|```/g, "").trim();
 
       console.log("CLEANED:", cleaned);
 
-      const parsed = JSON.parse(cleaned);
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (e) {
+        throw new Error("Invalid JSON from Gemini");
+      }
 
       console.log("PARSED:", parsed);
 
@@ -87,6 +93,7 @@ export default function Result() {
     }
   }
 
+  // LOADING UI
   if (loading) {
     return (
       <View style={styles.center}>
@@ -106,9 +113,16 @@ export default function Result() {
 
       {analysis && (
         <>
-          <Text style={styles.section}>RAW JSON</Text>
+          <Text style={styles.section}>Objects</Text>
+          {analysis.objects?.map((item, index) => (
+            <Text key={index}>• {item}</Text>
+          ))}
 
-          <Text selectable>{JSON.stringify(analysis, null, 2)}</Text>
+          <Text style={styles.section}>Context</Text>
+          <Text>{analysis.context}</Text>
+
+          <Text style={styles.section}>Feedback</Text>
+          <Text>{analysis.feedback}</Text>
         </>
       )}
     </ScrollView>
