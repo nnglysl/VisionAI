@@ -46,6 +46,7 @@ export default function Preview() {
     router.push({
       pathname: "/result",
       params: {
+        photoUri,
         base64Image: base64,
         promptKey,
       },
