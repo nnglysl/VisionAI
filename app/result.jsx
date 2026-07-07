@@ -32,6 +32,7 @@ export default function Result() {
 
   useEffect(() => {
     if (hasRun.current) return;
+
     hasRun.current = true;
     run();
   }, []);
@@ -65,8 +66,6 @@ export default function Result() {
         .replace(/```/g, "")
         .trim();
 
-      console.log("PARSED JSON:", cleaned);
-
       const parsed = JSON.parse(cleaned);
 
       setAnalysis(parsed);
@@ -78,41 +77,39 @@ export default function Result() {
     }
   }
 
-  // ---------------- LOADING ----------------
-
+  // LOADING SCREEN
   if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
-        <Text style={{ marginTop: 10 }}>Analyzing image...</Text>
+
+        <Text style={styles.loadingText}>Analyzing image...</Text>
       </View>
     );
   }
 
-  // ---------------- ERROR ----------------
-
+  // ERROR SCREEN
   if (error) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
 
         <TouchableOpacity
+          style={styles.retryButton}
           onPress={() => {
             hasRun.current = false;
             run();
           }}
         >
-          <Text style={styles.retry}>Retry</Text>
+          <Text style={styles.retryText}>Retry</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  // ---------------- RESULT ----------------
-
   return (
-    <ScrollView style={styles.container}>
-      {/* DISPLAY CAPTURED IMAGE */}
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* IMAGE */}
       {photoUri && (
         <Image
           source={{ uri: photoUri }}
@@ -124,65 +121,71 @@ export default function Result() {
       <Text style={styles.title}>Analysis Result</Text>
 
       {/* OBJECTS */}
-      <Text style={styles.section}>Objects</Text>
+
+      <Text style={styles.sectionTitle}>Objects</Text>
 
       {Array.isArray(analysis?.objects) &&
-        analysis.objects.map((item, index) => {
-          if (typeof item === "string") {
-            return (
-              <Text key={index} style={styles.item}>
-                • {item}
-              </Text>
-            );
-          }
-
-          return (
-            <View key={index} style={styles.objectCard}>
-              <Text style={styles.objectTitle}>• {item.name || "Unknown"}</Text>
+        analysis.objects.map((item, index) =>
+          typeof item === "string" ? (
+            <View key={index} style={styles.card}>
+              <Text style={styles.description}>• {item}</Text>
+            </View>
+          ) : (
+            <View key={index} style={styles.card}>
+              <Text style={styles.objectTitle}>{item.name || "Unknown"}</Text>
 
               {item.type && (
-                <Text style={styles.objectText}>
+                <Text style={styles.description}>
                   <Text style={styles.bold}>Type:</Text> {item.type}
                 </Text>
               )}
 
               {item.details && (
-                <Text style={styles.objectText}>
+                <Text style={styles.description}>
                   <Text style={styles.bold}>Details:</Text> {item.details}
                 </Text>
               )}
             </View>
-          );
-        })}
+          ),
+        )}
 
       {/* CONTEXT */}
-      <Text style={styles.section}>Context</Text>
 
-      <Text style={styles.paragraph}>
-        {analysis?.context || "No context available."}
-      </Text>
+      <Text style={styles.sectionTitle}>Context</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.description}>
+          {analysis?.context || "No context available."}
+        </Text>
+      </View>
 
       {/* ACTIVITIES */}
-      <Text style={styles.section}>Activities</Text>
 
-      <Text style={styles.paragraph}>
-        {analysis?.activities || "No activities detected."}
-      </Text>
+      <Text style={styles.sectionTitle}>Activities</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.description}>
+          {analysis?.activities || "No activities detected."}
+        </Text>
+      </View>
 
       {/* RECOMMENDATIONS */}
-      <Text style={styles.section}>Recommendations</Text>
 
-      {Array.isArray(analysis?.recommendations) ? (
-        analysis.recommendations.map((rec, index) => (
-          <Text key={index} style={styles.item}>
-            • {rec}
+      <Text style={styles.sectionTitle}>Recommendations</Text>
+
+      <View style={styles.card}>
+        {Array.isArray(analysis?.recommendations) ? (
+          analysis.recommendations.map((rec, index) => (
+            <Text key={index} style={styles.description}>
+              • {rec}
+            </Text>
+          ))
+        ) : (
+          <Text style={styles.description}>
+            {analysis?.recommendations || "No recommendations."}
           </Text>
-        ))
-      ) : (
-        <Text style={styles.paragraph}>
-          {analysis?.recommendations || "No recommendations."}
-        </Text>
-      )}
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -190,7 +193,7 @@ export default function Result() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     padding: 20,
     paddingTop: 50,
   },
@@ -198,9 +201,49 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: 300,
-    borderRadius: 12,
+    borderRadius: 15,
     marginBottom: 20,
-    backgroundColor: "#f2f2f2",
+    backgroundColor: "#EEEEEE",
+  },
+
+  title: {
+    fontSize: 26,
+    fontWeight: "bold",
+    marginBottom: 20,
+    color: "#222",
+  },
+
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    marginTop: 20,
+    marginBottom: 12,
+    color: "#111",
+  },
+
+  card: {
+    backgroundColor: "#F6F6F6",
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 15,
+  },
+
+  description: {
+    fontSize: 16,
+    lineHeight: 25,
+    color: "#333",
+    textAlign: "justify",
+  },
+
+  objectTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 8,
+    color: "#222",
+  },
+
+  bold: {
+    fontWeight: "bold",
   },
 
   center: {
@@ -208,51 +251,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#fff",
+    padding: 20,
   },
 
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-  },
-
-  section: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginTop: 20,
-    marginBottom: 10,
-  },
-
-  paragraph: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
-
-  item: {
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 8,
-  },
-
-  objectCard: {
-    backgroundColor: "#F4F4F4",
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 12,
-  },
-
-  objectTitle: {
+  loadingText: {
+    marginTop: 10,
     fontSize: 16,
-    fontWeight: "bold",
-  },
-
-  objectText: {
-    marginTop: 4,
-    fontSize: 14,
-  },
-
-  bold: {
-    fontWeight: "bold",
   },
 
   error: {
@@ -261,9 +265,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  retry: {
-    marginTop: 15,
-    color: "blue",
+  retryButton: {
+    marginTop: 20,
+    backgroundColor: "#222",
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+
+  retryText: {
+    color: "white",
     fontWeight: "bold",
   },
 });
